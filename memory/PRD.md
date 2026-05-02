@@ -1,4 +1,4 @@
-# InvisibleHer — PRD
+# InvisibleHer - PRD
 
 ## Original Problem Statement
 Hackathon prototype for the **2026 Women in STEM: Education Hackathon** (Robogals × DSCubed × Versent).

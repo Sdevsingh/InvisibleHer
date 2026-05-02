@@ -1,5 +1,5 @@
 {
-  "summary": "First iteration. Full backend + frontend testing of InvisibleHer (BiasLens + Empathy Simulator). Backend: 10/10 pytest tests passed including health, scene, mirrors, samples, all 3 seeded scans (74/41/12), custom-text LLM scan (>=50), 400 validation, and rewrite. Frontend: Landing, Scanner (full scan + rewrite roundtrip), Simulator identity selection, Mirrors grid all rendered correctly with required data-testid coverage.",
+  "summary":  "First iteration. Full backend + frontend testing of InvisibleHer (BiasLens + Empathy Simulator). Backend: 10/10 pytest tests passed including health, scene, mirrors, samples, all 3 seeded scans (74/41/12), custom-text LLM scan (>=50), 400 validation, and rewrite. Frontend: Landing, Scanner (full scan + rewrite roundtrip), Simulator identity selection, Mirrors grid all rendered correctly with required data-testid coverage.",
   "backend_issues": {"critical": [], "minor": []},
   "frontend_issues": {
     "ui_bugs": [],
