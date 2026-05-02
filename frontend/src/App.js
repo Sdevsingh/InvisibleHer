@@ -16,7 +16,6 @@ function Nav() {
     <nav data-testid="top-nav" className="relative z-20 flex items-center justify-between px-8 md:px-14 py-6 border-b border-[var(--line)]">
       <Link to="/" className="font-display text-2xl tracking-tight" data-testid="nav-logo">
         Invisible<span className="italic" style={{color: "var(--coral)"}}>Her</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.25em] ml-2 align-middle text-[var(--ink-2)]">v0.1</span>
       </Link>
       <div className="flex items-center gap-1 md:gap-2 font-mono text-[11px] uppercase tracking-[0.15em]">
         <Link to="/simulator" data-testid="nav-simulator" className="px-3 py-2 hover:text-[var(--coral)] transition-colors">Simulator</Link>

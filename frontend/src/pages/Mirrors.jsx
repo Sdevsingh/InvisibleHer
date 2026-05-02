@@ -78,7 +78,8 @@ export default function Mirrors() {
             key="overlay"
             initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}
             transition={{duration: 0.25}}
-            className="fixed inset-0 z-50 bg-[var(--ink)]/70 backdrop-blur-md flex items-center justify-center p-4 md:p-10"
+            style={{background: "rgba(14, 27, 44, 0.78)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)"}}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
             onClick={() => setOpenId(null)}
             data-testid="mirror-modal"
           >

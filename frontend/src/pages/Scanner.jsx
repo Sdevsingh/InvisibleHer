@@ -86,7 +86,7 @@ export default function Scanner() {
       <div className="grid grid-cols-12 gap-6 mb-10">
         <div className="col-span-12 md:col-span-1 font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--ink-2)] hidden md:block">⌗ BL</div>
         <div className="col-span-12 md:col-span-11">
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[var(--ink-2)] mb-3">BiasLens · v0.1</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[var(--ink-2)] mb-3">BiasLens</p>
           <h1 className="font-display text-[40px] md:text-[64px] leading-[0.95] max-w-[20ch]">Score the room. <span className="italic" style={{color:"var(--coral)"}}>Then rewrite it.</span></h1>
           <p className="mt-5 max-w-[60ch] text-[17px] text-[var(--ink-2)] leading-relaxed">
             Drop in a worksheet, a slide, a paragraph. Six dimensions, one number, one rewriteable artefact.
