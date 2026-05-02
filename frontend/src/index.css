@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,700;9..144,900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream: #F4EFE6;
+  --cream-2: #EDE6D8;
+  --ink: #0E1B2C;
+  --ink-2: #2A3346;
+  --coral: #FF5A4E;
+  --moss: #4D6B53;
+  --line: #D9CFB8;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { background: var(--cream); color: var(--ink); }
+
+body {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-feature-settings: "ss01", "ss02";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.005em;
+}
+
+.font-mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace !important; }
+.font-display { font-family: 'Fraunces', Georgia, serif; font-variation-settings: "opsz" 144, "SOFT" 30; }
+
+::selection { background: var(--coral); color: var(--cream); }
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--cream-2); }
+::-webkit-scrollbar-thumb { background: var(--ink-2); border-radius: 8px; }
+
+/* Subtle paper grain */
+.grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Coral underline accent */
+.accent-underline { position: relative; display: inline-block; }
+.accent-underline::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 6px;
+  background: var(--coral); opacity: 0.85; z-index: -1;
+}
+
+/* Marquee for the bias-strip */
+@keyframes scroll-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track { animation: scroll-x 40s linear infinite; }
+
+/* Number reveal */
+@keyframes count-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.count-pop { animation: count-pop 600ms cubic-bezier(.2,.8,.2,1) both; }
+
+/* Simulator look */
+.scene {
+  background: radial-gradient(ellipse at top, #1a2b48 0%, #0a1424 60%, #050a13 100%);
+  color: #E8EAF0;
+}
+.scene-vignette::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.7) 100%);
+}
+
+/* Pulse for the live signal pill */
+@keyframes pulse-coral {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,90,78,0.6); }
+  50%      { box-shadow: 0 0 0 10px rgba(255,90,78,0); }
+}
+.pulse-coral { animation: pulse-coral 1.6s ease-out infinite; }
+
+/* Typewriter cursor */
+.cursor-blink::after { content:'▍'; margin-left:2px; animation: blink 1.1s steps(1) infinite; color: var(--coral); }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Diff highlight */
+mark.bias { background: rgba(255,90,78,0.22); color: inherit; padding: 0 2px; border-radius: 2px; box-shadow: inset 0 -2px 0 rgba(255,90,78,0.65); }
+
+/* Buttons */
+.btn-primary {
+  background: var(--ink); color: var(--cream); padding: 14px 22px; font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--ink); transition: transform 200ms ease, background 200ms ease, color 200ms ease;
+  border-radius: 999px;
+}
+.btn-primary:hover { background: var(--coral); border-color: var(--coral); transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent; color: var(--ink); padding: 14px 22px; font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--ink); border-radius: 999px; transition: all 200ms ease;
+}
+.btn-ghost:hover { background: var(--ink); color: var(--cream); }
+
+/* Score dial */
+.dial-ring { stroke-dasharray: 339.292; transition: stroke-dashoffset 1200ms cubic-bezier(.2,.8,.2,1); }
