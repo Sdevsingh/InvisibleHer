@@ -101,13 +101,13 @@ export default function Scanner() {
           <button
             key={s.id}
             data-testid={`sample-${s.id}`}
-            onClick={() => { setActiveId(s.id); setText(s.text); setResult(null); setRewrite(null); }}
+            onClick={() => { setActiveId(s.id); setText(s.text); setResult(null); setRewrite(null); setError(""); }}
             className={`font-mono text-[11px] uppercase tracking-[0.15em] px-4 py-2 border rounded-full transition-all ${activeId===s.id ? "bg-[var(--ink)] text-[var(--cream)] border-[var(--ink)]" : "border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--cream)]"}`}
           >{s.title}</button>
         ))}
         <button
           data-testid="sample-custom"
-          onClick={() => { setActiveId(null); setText(""); setResult(null); setRewrite(null); }}
+          onClick={() => { setActiveId(null); setText(""); setResult(null); setRewrite(null); setError(""); }}
           className={`font-mono text-[11px] uppercase tracking-[0.15em] px-4 py-2 border border-dashed rounded-full ${!activeId ? "bg-[var(--coral)] text-[var(--cream)] border-[var(--coral)]" : "border-[var(--ink-2)] text-[var(--ink-2)]"}`}
         >+ Paste your own</button>
       </div>

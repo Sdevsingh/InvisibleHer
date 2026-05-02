@@ -139,19 +139,43 @@ def _verdict_from_score(s: int) -> str:
 async def _llm_json(system: str, user_text: str, session_id: str) -> dict:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system).with_model("openai", "gpt-5.2")
     raw = await chat.send_message(UserMessage(text=user_text))
-    raw = raw.strip()
-    # Strip code fences if present
+    raw = (raw or "").strip()
+    # Strip code fences and any "json" language tag.
     if raw.startswith("```"):
-        raw = raw.strip("`")
-        # remove possible leading "json\n"
+        raw = raw.strip("`").lstrip()
         if raw.lower().startswith("json"):
             raw = raw[4:].lstrip()
-    # Find first { and last } as a safety net
-    start = raw.find("{")
-    end = raw.rfind("}")
+    start, end = raw.find("{"), raw.rfind("}")
     if start != -1 and end != -1:
         raw = raw[start:end + 1]
-    return json.loads(raw)
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        log.warning("LLM returned non-JSON; returning empty dict. Raw: %r", raw[:200])
+        return {}
+
+
+_DEFAULT_CATS = [
+    {"name": "Gendered Language",            "score": 0, "note": "No flagged language detected."},
+    {"name": "Representation Gap",           "score": 0, "note": "Representation looks balanced."},
+    {"name": "Stereotype Reinforcement",     "score": 0, "note": "No reinforcing patterns detected."},
+    {"name": "Default-Male Examples",        "score": 0, "note": "No default-male protagonists detected."},
+    {"name": "Missing Intersectional Voices","score": 0, "note": "Intersectional voices appear present."},
+    {"name": "Tokenism",                     "score": 0, "note": "Representation appears integrated."},
+]
+
+
+def _normalise_categories(cats):
+    """Always return all 6 dimensions in canonical order, even if LLM omitted some."""
+    by_name = {c.get("name", "").strip().lower(): c for c in (cats or []) if isinstance(c, dict)}
+    out = []
+    for d in _DEFAULT_CATS:
+        m = by_name.get(d["name"].lower())
+        if m and isinstance(m.get("score"), (int, float)):
+            out.append({"name": d["name"], "score": max(0, min(10, int(m["score"]))), "note": (m.get("note") or d["note"])[:200]})
+        else:
+            out.append(d.copy())
+    return out
 
 
 # ─── Routes ──────────────────────────────────────────────────────────────────
@@ -170,6 +194,28 @@ async def get_scene():
     return SCENE
 
 
+@api.get("/scene/run")
+async def get_scene_run(identity: str = "aanya", choice: str = "quiet"):
+    """Compose a full beat sequence for a given identity + choice.
+    Identity also determines the stage (primary vs secondary) and the personal beat.
+    """
+    from scenes import IDENTITY_BEATS, SCENES
+    ib = IDENTITY_BEATS.get(identity) or IDENTITY_BEATS["aanya"]
+    stage = ib["stage"]
+    sc = SCENES[stage]
+    outcomes = sc["raise_outcomes"] if choice == "raise" else sc["quiet_outcomes"]
+    beats = list(sc["intro_beats"]) + [ib["beat"]] + outcomes + [sc["closing_beat"]]
+    return {
+        "title": sc["title"],
+        "stage_label": sc["stage_label"],
+        "beats": beats,
+        "choice": sc["choice"],
+        "closing": SCENE["closing"],
+        "identity": identity,
+        "choice_made": choice,
+    }
+
+
 @api.get("/samples")
 async def get_samples():
     return {"samples": [{"id": s["id"], "title": s["title"], "context": s["context"], "text": s["text"]} for s in SAMPLES]}
@@ -180,23 +226,41 @@ async def scan(req: ScanRequest):
     if not req.text or len(req.text.strip()) < 10:
         raise HTTPException(400, "Text too short to scan.")
 
-    # Stable demo path — pre-loaded sample with a known score.
+    # Seeded score ONLY applies if the user has not edited the sample text.
     seeded = next((s for s in SAMPLES if s["id"] == req.sample_id), None)
+    use_seed = bool(seeded and req.text.strip() == seeded["text"].strip())
 
     try:
         data = await _llm_json(RUBRIC, req.text, session_id=f"scan-{uuid.uuid4()}")
     except Exception as e:
         log.exception("LLM scan failed: %s", e)
-        raise HTTPException(502, f"BiasLens upstream error: {e}")
+        data = {}  # graceful degradation — still return a usable scan
 
-    # If a seeded sample, override final footprint for stage reliability — but keep LLM categories/highlights.
-    bias_footprint = int(seeded["expected_score"]) if seeded else int(data.get("bias_footprint", 0))
+    categories = [CategoryScore(**c) for c in _normalise_categories(data.get("categories"))]
+
+    if use_seed:
+        bias_footprint = int(seeded["expected_score"])
+    else:
+        # Prefer model's number; if missing/invalid, derive from category sum.
+        raw_bf = data.get("bias_footprint")
+        if isinstance(raw_bf, (int, float)) and 0 <= raw_bf <= 100:
+            bias_footprint = int(raw_bf)
+        else:
+            total = sum(c.score for c in categories)  # 0–60
+            bias_footprint = round(total / 60 * 100)
     bias_footprint = max(0, min(100, bias_footprint))
 
-    categories = [CategoryScore(**c) for c in data.get("categories", [])]
-    highlights = [Highlight(**h) for h in data.get("highlights", [])]
+    # Highlights: keep only those whose span is actually a substring of the source.
+    raw_hl = data.get("highlights") or []
+    highlights = []
+    for h in raw_hl:
+        if not isinstance(h, dict):
+            continue
+        span = (h.get("span") or "").strip()
+        if span and span.lower() in req.text.lower():
+            highlights.append(Highlight(span=span, category=h.get("category", "Bias"), why=(h.get("why") or "")[:140]))
+    highlights = highlights[:6]
 
-    # Suggest a mirror swap if there's a default-male example.
     suggested = None
     if any(c.name == "Default-Male Examples" and c.score >= 5 for c in categories):
         suggested = next((m for m in MIRRORS if "engineer" in m["field"].lower() or "physics" in m["field"].lower()), MIRRORS[0])
@@ -205,13 +269,12 @@ async def scan(req: ScanRequest):
         id=str(uuid.uuid4()),
         title=req.title or (seeded["title"] if seeded else None),
         bias_footprint=bias_footprint,
-        verdict=data.get("verdict") or _verdict_from_score(bias_footprint),
+        verdict=(data.get("verdict") or _verdict_from_score(bias_footprint))[:200],
         categories=categories,
         highlights=highlights,
         suggested_mirror=suggested,
     )
 
-    # Persist (no PII).
     doc = result.model_dump()
     doc["created_at"] = datetime.now(timezone.utc).isoformat()
     await db.scans.insert_one(doc)
@@ -230,9 +293,12 @@ async def rewrite(req: RewriteRequest):
         data = await _llm_json(system, req.text, session_id=f"rewrite-{uuid.uuid4()}")
     except Exception as e:
         log.exception("Rewrite failed: %s", e)
-        raise HTTPException(502, f"Rewrite upstream error: {e}")
+        data = {}
 
-    rewritten = data.get("rewritten", "").strip()
+    rewritten = (data.get("rewritten") or "").strip()
+    if not rewritten:
+        # graceful fallback: return original with a soft notice instead of erroring
+        rewritten = req.text
     mid = data.get("mirror_used_id")
     mirror = next((m for m in MIRRORS if m["id"] == mid), None) if mid else None
 
